@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 
 """
-@author: ZZX
+@author: MZH
 @project: table_Deep
 @file: create_data_list.py
 @function:
