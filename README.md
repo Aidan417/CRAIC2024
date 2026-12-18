@@ -23,7 +23,7 @@ flowchart LR
 | --- | --- | --- |
 | 1. Data collection | `Data_Coll.py` | Drive the car with a joystick (`/dev/input/js0`); saves each camera frame with its steering angle as a training pair |
 | 2. Dataset split | `Create_Data_Liet.py` | Builds `train.list` / `test.list` |
-| 3. Annotation | `labelImg.py` | Bounding-box labelling of traffic signs for YOLOv5 |
+| 3. Annotation | external tool ([labelImg](https://github.com/HumanSignal/labelImg)) | Bounding-box labelling of traffic signs for YOLOv5 |
 | 4. Training | `Train_Model.py` | CNN steering regressor in PaddlePaddle — 3×120×120 input, MSE loss, Adam (lr 1e-3), batch 32, 60 epochs; keeps the model with the lowest test loss |
 | 5. Inference | `Auto_Driver.py` | Runs lane following and sign detection as two processes and sends commands to the chassis over serial |
 
@@ -36,6 +36,16 @@ flowchart LR
 ## Tech stack
 
 Python · PaddlePaddle · PyTorch / YOLOv5 · OpenCV · Python multiprocessing · Linux · NVIDIA Jetson · serial communication
+
+## Known limitations
+
+Looking back at the competition code, these are what I would change:
+
+- **Inference runs on the CPU.** YOLOv5 uses `select_device('cpu')` and the lane CNN uses `fluid.CPUPlace()`, so the Jetson GPU is unused. CUDA or TensorRT would raise the frame rate considerably.
+- **Blocking call in the control loop.** The pedestrian-crossing stop uses `time.sleep(1.2)`; steering is frozen and camera frames queue up meanwhile. A timestamp-based state machine would avoid this.
+- **Event-log I/O grows with the run.** Each detection reads and rewrites the whole `event_log.json`; appending JSON Lines would keep it constant-time.
+- **Hand-tuned distance thresholds.** Sign distance is judged by fixed bounding-box areas, which need re-calibrating for a different camera or mounting height.
+- Uses PaddlePaddle's legacy `fluid` static-graph API.
 
 ## Note
 
